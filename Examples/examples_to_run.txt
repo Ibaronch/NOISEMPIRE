@@ -1,11 +1,11 @@
 # Image with elliptical patterns
-python3 noisempire.py default_config.txt --INPUT_IMAGE ./TEST_imgs/uid___A002_X99c183_X332b.ms.split.cal.J1427-4206_B3.pseudocont.sc.fits --DEBUG True --IMG_PARAMS Header
+python3 noisempire.py default_config.txt --INPUT_IMAGE ./uid___A002_X99c183_X332b.ms.split.cal.J1427-4206_B3.pseudocont.sc.fits --DEBUG True --IMG_PARAMS Header
 
 # Image dominated by background patterns
-python3 noisempire.py default_config.txt --INPUT_IMAGE ./TEST_imgs/uid___A002_Xc3a8fe_X280b.ms.J1229+0203_B3.pseudocont.sc.fits --DEBUG True --IMG_PARAMS Header
+python3 noisempire.py default_config.txt --INPUT_IMAGE ./uid___A002_Xc3a8fe_X280b.ms.J1229+0203_B3.pseudocont.sc.fits --DEBUG True --IMG_PARAMS Header
 
 # Image with extended source
-python3 noisempire.py default_config.txt --INPUT_IMAGE ./TEST_imgs/uid___A002_Xef4e78_X19df.ms.split.cal.J0215-0222_B3.pseudocont.sc.fits --DEBUG True --IMG_PARAMS Header
+python3 noisempire.py default_config.txt --INPUT_IMAGE ./uid___A002_Xef4e78_X19df.ms.split.cal.J0215-0222_B3.pseudocont.sc.fits --DEBUG True --IMG_PARAMS Header
 
 # Image L24 AKARI (24micorn) 
-python3 noisempire.py default_config.txt --INPUT_IMAGE ./TEST_imgs/L24.fits --DEBUG True --IMG_PARAMS User --USER_CDELT1 0.000680556  --USER_CDELT2 0.000680556 --USER_BMAJ 0.001905556 --USER_BMIN 0.001905556 --USER_BPA 0 --MIN_VAL -10 --MAX_VAL 40
+python3 noisempire.py default_config.txt --INPUT_IMAGE ./L24.fits --DEBUG True --IMG_PARAMS User --USER_CDELT1 0.000680556  --USER_CDELT2 0.000680556 --USER_BMAJ 0.001905556 --USER_BMIN 0.001905556 --USER_BPA 0 --MIN_VAL -10 --MAX_VAL 40
