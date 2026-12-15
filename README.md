@@ -302,9 +302,8 @@ Versions 1.0.5 and 2.0.0 were internal and not released: this list includes thei
 
 ## Citation
 
-If you use NOISEMPIRE in a publication, please cite it through its Zenodo DOI (badge at the top of this page).
-Source extraction uses SEP (Barbary 2016, JOSS, doi:10.21105/joss.00058; software doi:10.5281/zenodo.159035), which
-implements the core algorithms of Source Extractor (Bertin & Arnouts 1996, A&AS 117, 393): please cite them too.
+If you use NOISEMPIRE in a publication, please cite it through its Zenodo DOI.
+Source extraction uses SEP (Barbary 2016), which implements the core algorithms of Source Extractor (Bertin & Arnouts 1996): please cite them too.
 
 ## License
 
