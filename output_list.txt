@@ -1,0 +1,255 @@
+NOISEMPIRE - OUTPUT FILES
+=========================
+
+All the files are written in WORKDIR. Every name starts with ALL_IMG_PREFIX (default "test_");
+"imagename" is the file name of the input image (for the PS report: without its extension).
+
+Two modes (parameter DEBUG):
+  NORMAL mode (DEBUG False): only the main outputs (section 1) and the components of sections 2 and 3
+                             are kept; the intermediate files (section 4) are deleted at the end of the
+                             run or not written at all.
+  DEBUG mode  (DEBUG True):  the files of NORMAL mode plus all the intermediate files of section 4.
+The IMG_* parameters act in BOTH modes: a file whose IMG_* parameter is False is not kept, even with
+DEBUG True.
+
+Meaning of the "When" lines:
+  NORMAL      -> written in NORMAL mode and in DEBUG mode
+  DEBUG only  -> written (or kept) only in DEBUG mode
+  IMG_X       -> only if the parameter IMG_X is True
+  [ ... ]     -> other conditions (parameters, or what is found in the input image)
+
+
+1. MAIN OUTPUTS
+---------------
+
+sim_0_imagename.fits
+    Simulated image without sources: all the simulated components except the sources (and their
+    radial/elliptical patterns and bowls).
+    When: NORMAL, IMG_SIM
+
+sim_1_imagename.fits
+    Simulated image + real sky.
+    When: NORMAL, IMG_SIM and IMG_SIM1 [REAL_SKY_IMAGE given]
+
+sim_2_imagename.fits
+    Final simulated image, with the simulated sources, their radial/elliptical patterns and bowls
+    (and the real sky, if given).
+    When: NORMAL, IMG_SIM2 [ADD_SIM_SOURCES True]
+
+sim_2_input_cat_imagename.txt
+    Catalog of the injected sources.
+    When: NORMAL [ADD_SIM_SOURCES True]
+
+PS_report_imagename.pdf, PS_report_imagename.txt
+    Diagnostic report: flux distributions and power spectra of the original and simulated components
+    (PDF), and the table of the 1D power spectra (text).
+    When: NORMAL [PS_REPORT True]
+
+
+2. COMPONENTS OF THE ORIGINAL IMAGE
+-----------------------------------
+
+FLAT_imagename.fits
+    Input image flattened to 2D (identical to the input image if it is not a cube).
+    When: NORMAL, IMG_FLC
+
+NP_imagename.fits
+    Flattened image with the problematic pixels set to 0 (NP = Non Problematic): NaN, values repeated
+    in many pixels (e.g. blank borders), pixels below MIN_VAL, pixels above MAX_VAL except the cores of
+    real sources.
+    When: NORMAL, IMG_NP
+
+PSF_sim_imagename.fits
+    Model of the PSF (beam) of the input image.
+    When: NORMAL, IMG_PSF
+
+bck1_imagename.fits
+    Large-scale background.
+    When: NORMAL, IMG_BCK1
+
+bck2_imagename.fits
+    Small-scale background.
+    When: NORMAL, IMG_BCK2
+
+HFN_imagename.fits
+    High-frequency (HF) patterns isolated from the original image (scales < HFN_SCALE x FWHM).
+    When: NORMAL, IMG_HFN
+
+rms1_imagename.fits
+    Local RMS map of the noise.
+    When: NORMAL, IMG_RMS
+
+Flat_noise_imagename.fits
+    Noise of the original image (sources, backgrounds, HF and radial/elliptical patterns subtracted)
+    divided by the local RMS map (rms1): spatially "flat" noise, the reference of the noise simulation.
+    When: NORMAL, IMG_FLAT_NOISE
+
+srcs_only1_imagename.fits
+    Sources identified in the original image, step 1 (mostly point-like).
+    When: NORMAL, IMG_SRCS1
+
+srcs_only2_imagename.fits
+    Sources identified in the original image, step 2 (point-like and more extended components).
+    When: NORMAL, IMG_SRCS2
+
+srcs_only3_imagename.fits
+    Sources identified in the original image, step 3 (very extended components / background residuals).
+    When: NORMAL, IMG_SRCS3
+
+srcs_only_imagename.fits
+    All the sources identified in the original image (steps 1-3).
+    When: NORMAL, IMG_SRCS_ALL
+
+srcs_only_deep_imagename.fits
+    Sources identified in the original image with the threshold SIM_REF_DEPTH: the sources that are
+    simulated.
+    When: NORMAL, IMG_SRCS_4SIM [ADD_SIM_SOURCES True, SRCS_SIM_METHOD AUTO]
+
+Radial_Patterns_imagename.fits
+    Radial patterns isolated around the bright sources (all zeros if none is detected).
+    When: NORMAL, IMG_RAD
+
+Elliptical_Patterns_imagename.fits
+    Elliptical (beam-shaped) patterns isolated around the bright sources (all zeros if none is detected).
+    When: NORMAL, IMG_ELL
+
+Uniform_Patterns_imagename.fits
+    Uniform part (the same over the 360 degrees) of the patterns around the bright sources.
+    When: NORMAL (no IMG_* parameter) [ADD_SIM_SOURCES True, SRCS_SIM_METHOD AUTO, uniform part found]
+
+Bowls_imagename.fits
+    Bowls (depressions of the background) measured around the sources.
+    When: NORMAL (no IMG_* parameter) [ADD_SIM_SOURCES True, SRCS_SIM_METHOD AUTO, bowls found]
+
+
+3. SIMULATED COMPONENTS
+-----------------------
+
+sim_bck1_imagename.fits
+    Simulated large-scale background.
+    When: NORMAL, IMG_SIM_BCK1 [BCK1_TYPE Simulate]
+
+sim_bck2_imagename.fits
+    Simulated small-scale background.
+    When: NORMAL, IMG_SIM_BCK2 [BCK2_TYPE Simulate]
+
+sim_srcs_only_imagename.fits
+    Injected sources only.
+    When: NORMAL, IMG_SIM2 [ADD_SIM_SOURCES True]
+
+sim_REP_imagename.fits
+    Radial + elliptical patterns of the simulated sources (and of the bright structures of the real sky).
+    When: NORMAL, IMG_SIM2 [ADD_SIM_SOURCES True, patterns detected in the original image]
+          (also in DEBUG mode with IMG_SIM2 False)
+
+sim_Radial_Patterns_imagename.fits
+    Simulated radial patterns (part of sim_REP).
+    When: NORMAL, IMG_SIM_RAD [ADD_SIM_SOURCES True, radial patterns detected in the original image]
+
+sim_Elliptical_Patterns_imagename.fits
+    Simulated elliptical patterns (part of sim_REP).
+    When: NORMAL, IMG_SIM_ELL [ADD_SIM_SOURCES True, elliptical patterns detected in the original image]
+
+sim_Uniform_Patterns_imagename.fits
+    Uniform part of the patterns, around the simulated counterparts of the sources.
+    When: NORMAL (no IMG_* parameter) [ADD_SIM_SOURCES True, SRCS_SIM_METHOD AUTO, uniform part found]
+
+sim_Bowls_imagename.fits
+    Bowls injected around the simulated sources.
+    When: NORMAL (no IMG_* parameter) [ADD_SIM_SOURCES True, SRCS_SIM_METHOD AUTO, bowls found]
+
+
+4. INTERMEDIATE FILES (DEBUG only)
+----------------------------------
+(In the descriptions, "image" is the flattened image with the problematic pixels set to 0, NP.)
+
+BW_map_imagename.fits
+    Map of the science area: 1 inside, 0 outside it and on the problematic pixels.
+
+bck1_sub_imagename.fits
+    image - bck1.
+
+nosrcs_imagename.fits
+    image - bck1, with the pixels of the sources set to 0.
+
+nosrcs_patch_imagename.fits
+    image - bck1, with the sources replaced by patches of noise.
+
+nosrcs_patch_bck_imagename.fits
+    image with the sources replaced by patches of noise (nosrcs_patch + bck1).
+
+mag_spectr_imagename.fits
+    log10 of the amplitude of the Fourier transform of nosrcs_patch, used to isolate the HF patterns.
+
+bck1_HF_sub_imagename.fits
+    image - bck1 - HF patterns.
+
+nosrcs_bck1_HF_sub_imagename.fits
+    image - bck1 - HF patterns, sources replaced by patches.
+
+nosrcs_HF_sub_imagename.fits
+    image - HF patterns, sources replaced by patches (bck1 kept).
+
+nosrcs_bck3_sub_imagename.fits
+    image - bck1 - bck2, sources replaced by patches (HF patterns kept).
+
+nosrcs_bck3_HF_sub_imagename.fits
+    image - bck1 - bck2 - HF patterns, sources replaced by patches.
+
+nosrcs_bck3_HF_REP_sub_imagename.fits
+    image - bck1 - bck2 - HF patterns - radial/elliptical patterns, sources replaced by patches: the noise
+    of the original image (identical to nosrcs_bck3_HF_sub if no pattern is detected).
+
+rms0_imagename.fits
+    RMS map as measured by the source extraction, before the corrections that give rms1.
+
+REP_kernel_RAD_imagename.fits, REP_kernel_ELL_imagename.fits
+    Kernels of the radial and elliptical patterns (per unit flux). [patterns detected]
+
+bck1_REP_sub_imagename.fits
+    image - bck1 - radial/elliptical patterns. [patterns detected]
+
+NPnoREP_imagename.fits
+    image - radial/elliptical patterns, used for the deep source extraction.
+    [ADD_SIM_SOURCES True, SRCS_SIM_METHOD AUTO, patterns detected]
+
+cat_deep_srcs_imagename.fits
+    Catalog (FITS table) of the deep source extraction (threshold SIM_REF_DEPTH).
+    [ADD_SIM_SOURCES True, SRCS_SIM_METHOD AUTO]
+
+NEG_NP_imagename.fits, NEG_srcs_only_deep_imagename.fits, cat_deep_NEG_imagename.fits
+    Sign-inverted image, its sources and its catalog: same deep extraction, used to estimate the number of
+    spurious detections. [ADD_SIM_SOURCES True, SRCS_SIM_METHOD AUTO; not with SRCS_TYPE Original and
+    SRCS_POSITION Original together]
+
+rms_src_imagename.fits
+    Noise map used for the analysis of the sources. [ADD_SIM_SOURCES True, SRCS_SIM_METHOD AUTO]
+
+sim_Flat_PSFscale_noise_imagename.fits
+    Simulated "flat" noise (counterpart of Flat_noise), before the modulation by the RMS map.
+
+sim_nosrcs_bck3_HF_REP_sub_imagename.fits
+    Simulated noise modulated by the RMS map (counterpart of nosrcs_bck3_HF_REP_sub); rewritten after
+    the correction of the noise halos around the sources, when there is one.
+
+sim_noise_and_bck_imagename.fits
+    Simulated noise + simulated (or original) backgrounds.
+
+sim_HFN_imagename.fits
+    Simulated HF patterns. [HFN_TYPE Simulate]
+
+sim_noise_bck_HFN_imagename.fits
+    Simulated noise + backgrounds + HF patterns.
+
+cmp_sim_srcs_only_imagename.fits
+    Sources isolated from the final simulation with the same procedure used on the original image
+    (comparison in the report). [PS_REPORT True; sources or real sky added]
+
+bowl_chk_srcs_only_imagename.fits
+    Sources isolated for the final check of the amplitude of the bowls (last image checked).
+    [bowls injected]
+
+sim_tmp_Flat_PSFscale_noise_imagename.fits, sim_bck_tmp_imagename.fits, sim_bck_sub_tmp2_imagename.fits
+    Temporary files of the noise generated with the PSF as auto-correlation function: the noise, its
+    small-scale background, and the noise without that background after the normalization of its
+    distribution. [NOISE_CONV PSF or PSF_&_LOCAL_ACF]
