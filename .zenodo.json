@@ -1,0 +1,41 @@
+{
+  "title": "NOISEMPIRE: empirical simulator of astronomical images",
+  "upload_type": "software",
+  "version": "2.0.1",
+  "description": "<p>NOISEMPIRE uses an observed astronomical FITS image or cube (in particular a radio interferometric image) as a reference to build a synthetic 2D image with the same noise properties, backgrounds, artefacts and source population. The simulated image is a new realization with the same statistical properties as the reference image, not a copy of it.</p><p>The reference image is separated into components: pixel-scale noise, large- and small-scale backgrounds, high-frequency patterns, radial and elliptical patterns around the bright sources, bowls around the sources, and sources. Each component is simulated with the statistical properties of the original one (pixel-flux distribution, power spectrum, local amplitude, correlations with the other components, position relative to the sources), or copied from the original image. A real-sky image can be added, and a diagnostic report compares the original and simulated components.</p><p>Main changes from version 1.0.4 to version 2.0.1:</p><ul><li>Source Extractor replaced by the Python library SEP: no external program needed;</li><li>power spectra of the noise and of the backgrounds, and correlations between them, reproduced;</li><li>high-frequency patterns simulated;</li><li>radial and elliptical patterns, bowls and excess of noise measured around the bright sources and reproduced around the simulated ones;</li><li>new models of the simulated sources;</li><li>new diagnostic report.</li></ul><p>The complete version history is in the file README.md.</p>",
+  "creators": [
+    {
+      "name": "Baronchelli, Ivano",
+      "affiliation": "INAF - Istituto di Radioastronomia, Via Piero Gobetti 101, I-40129 Bologna, Italy",
+      "orcid": "0000-0003-0556-2929"
+    }
+  ],
+  "access_right": "open",
+  "license": "gpl-3.0-only",
+  "language": "eng",
+  "keywords": [
+    "astronomy",
+    "radio astronomy",
+    "radio interferometry",
+    "image simulation",
+    "noise simulation",
+    "imaging artefacts",
+    "source extraction",
+    "FITS",
+    "Python"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.21105/joss.00058",
+      "relation": "references",
+      "resource_type": "publication-article",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.1051/aas:1996164",
+      "relation": "references",
+      "resource_type": "publication-article",
+      "scheme": "doi"
+    }
+  ]
+}
