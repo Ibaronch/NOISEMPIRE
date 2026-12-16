@@ -1,0 +1,57 @@
+cff-version: 1.2.0
+message: "If you use NOISEMPIRE in a publication, please cite it as below, together with SEP and Source Extractor (see references)."
+type: software
+title: "NOISEMPIRE: empirical simulator of astronomical images"
+version: 2.0.1
+date-released: 2026-12-16
+authors:
+  - family-names: Baronchelli
+    given-names: Ivano
+    affiliation: "INAF - Istituto di Radioastronomia, Via Piero Gobetti 101, I-40129 Bologna, Italy"
+    orcid: "https://orcid.org/0000-0003-0556-2929"
+doi: 10.5281/zenodo.21418286  # DOI of all the versions (Zenodo)
+repository-code: "https://github.com/Ibaronch/NOISEMPIRE"
+license: GPL-3.0-only
+abstract: >-
+  NOISEMPIRE uses an observed astronomical FITS image or cube (in particular a radio interferometric image) as a
+  reference to build a synthetic 2D image with the same noise properties, backgrounds, artefacts and source
+  population. The reference image is separated into components (pixel-scale noise, backgrounds, high-frequency
+  patterns, radial and elliptical patterns around the bright sources, bowls, sources), and each component is
+  simulated with the statistical properties of the original one. The simulated image is a new realization with the
+  same statistical properties as the reference image, not a copy of it.
+keywords:
+  - astronomy
+  - radio astronomy
+  - radio interferometry
+  - image simulation
+  - noise simulation
+  - imaging artefacts
+  - source extraction
+  - FITS
+  - Python
+references:
+  - type: article
+    title: "SEP: Source Extractor as a library"
+    authors:
+      - family-names: Barbary
+        given-names: Kyle
+    journal: "The Journal of Open Source Software"
+    year: 2016
+    volume: 1
+    issue: 6
+    start: 58
+    doi: 10.21105/joss.00058
+  - type: article
+    title: "SExtractor: Software for source extraction"
+    authors:
+      - family-names: Bertin
+        given-names: E.
+      - family-names: Arnouts
+        given-names: S.
+    journal: "Astronomy and Astrophysics Supplement Series"
+    year: 1996
+    volume: 117
+    issue: 2
+    start: 393
+    end: 404
+    doi: "10.1051/aas:1996164"

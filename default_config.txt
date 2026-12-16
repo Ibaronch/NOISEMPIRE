@@ -1,11 +1,12 @@
 #######################################
 # Configuration file for noisempire.py
-# V1.0.4
-# Ivano Baronchelli 2025
+# V2.0.1
+# Ivano Baronchelli 2025-2026
 #######################################
 # Any parameter specified in the command line 
-# will override those from the configuration file."
-# 
+# will override those from the configuration file.
+# For the parameters with a list of options, the first option
+# listed is the one set in this file (default).
 #
 ########################################
 
@@ -13,25 +14,31 @@
 # Input files - paths and names
 ########################################
 
-# Input image
-INPUT_IMAGE ./TEST_imgs/uid___A002_Xef4e78_X19df.ms.split.cal.J0215-0222_B3.pseudocont.sc.fits
+# Input image (FITS file, /path/name; it can also be given on the command line: --INPUT_IMAGE)
+INPUT_IMAGE ./input_image.fits
 
-# Working directory. Simulated images, temporary files and other stuff is put here 
-WORKDIR                 ./TEST_imgs/
-
-# SExtractor configuration files folder
-SEX_FOLDER      ./SEx_config/
+# Working directory (created if it does not exist). Simulated images, temporary files and reports are written here
+WORKDIR                 ./output/
 
 ########################################
 # Debugging and additional runtime information
 ########################################
 
-# See plots during processing (True/False)
+# See plots during processing (False/True)
 SHOW_PLOT               False
 
-# outputs additional images.fits for debugging purposes (True/False)
-# and stops at the end of the process (python debugging mode "pdb.set_trace")
+# outputs additional images.fits for debugging purposes (False/True)
 DEBUG                   False
+
+# At the end of the process, stop in python debugging mode ("pdb.set_trace"),
+# with all the variables available for inspection (False/True; False if missing).
+END_IN_PDB              False
+
+# Produce a PDF report (PS_report_<image>.pdf, in WORKDIR) comparing, for the
+# original and simulated components, the pixel-flux distributions and the
+# power spectra (2D and azimuthally averaged 1D). An ASCII table with the 1D
+# power spectra (PS_report_<image>.txt) is also written. (True/False)
+PS_REPORT               True
 
 ##################################################
 # Real sky to be added to the simulation
@@ -51,24 +58,111 @@ NSIGMA_RSKY             3.0
 # Set to True if simulated sources need to be added.
 # Note: if a real sky image is also provided, both the real sky image and
 # the simulated sources will be added to the simulated noise
+# (True/False)
 ADD_SIM_SOURCES True
 
 # Simulation method:
-# "AUTO" will automatically draw a distribution of sources similar to that characterizing the
-#        input image
-# "USER" option allows the user to set some specific paramters to adjust the simulation itself.
-#        With the USER option the user can set the relation between flux and size of the input
-#        sources, number of injected sources, minimum and maximum fluxes and sizes.
+# AUTO -> the sources of the input image are simulated, one by one, with their own flux and size
+#         (see the AUTO MODE parameters below)
+# USER -> sources drawn from analytic distributions set by the user: relation between flux and
+#         size, number of injected sources, minimum and maximum fluxes and sizes (see the USER
+#         MODE parameters below). The sources are Gaussian models.
+# (AUTO or USER)
 SRCS_SIM_METHOD AUTO # USER
 
-# =============================================================
-# AUTO MODE (learn flux & size distributions from real catalog)
-# =============================================================
-# Simulation will be performed including sources extracted down to SIM_REF_DEPTH sigmas.
-SIM_REF_DEPTH 3.0
+# PSF of the simulated sources (only if ADD_SIM_SOURCES is True; AUTO and USER modes; ignored with
+# SRCS_TYPE Original, where the sources are the original pixels).
+# Every simulated source is its intrinsic (real-sky) shape convolved with this PSF. The PSF gives
+# the shape of the point-like sources; for the extended ones, the observed shape is deconvolved with
+# it (intrinsic shape) and convolved with it again, so a clearly extended source keeps its observed
+# shape whatever the choice: the choice matters for point-like and barely resolved sources.
+# Noise analysis, filters, source extraction and report always use the beam of IMG_PARAMS.
+# Auto  -> the PSF measured on the image (as with Image) only if the compact sources are
+#          significantly NARROWER than the beam along some direction (by more than 3 standard
+#          errors, estimated from the scatter of at least 3 measured sources; 3 = conventional
+#          significance). No real source is narrower than the PSF, so in that case the beam is
+#          certainly not the PSF of the sources (e.g. a wrong beam position angle). Otherwise the
+#          beam (as with Beam): compact sources only WIDER than the beam may be point sources with a
+#          wider PSF or slightly resolved sources, which the image alone cannot tell apart; they are
+#          simulated with the beam and an intrinsic size (choose Image if you know that the PSF is
+#          wider).
+# Beam  -> the beam of IMG_PARAMS (header or user values; the one measured on the image with
+#          IMG_PARAMS Image).
+# Image -> the PSF measured on the image: 2D Gaussian fits of the isolated compact sources (S/N above
+#          30, or above 15 or 10 when fewer than 3 such sources are found), combined through their
+#          covariance matrices. For images whose effective PSF is known to differ from the nominal
+#          beam (e.g. smearing, regridded mosaics, wrong beam keywords). If no isolated compact
+#          source can be measured, the beam is used (warning). With only 1-2 measured sources, a
+#          resolved one gives a PSF that is too large (warning).
+# With IMG_PARAMS Image the beam is already the measured PSF: the three choices are equivalent.
+# The PSF used is written in the log and, when it is not the beam, in the report.
+# (Auto, Beam or Image; Auto if missing)
+SIM_SRCS_PSF Auto
 
 # =============================================================
-# --- METHOD 2: USER — fixed analytic input parameters --------
+# AUTO MODE (SRCS_SIM_METHOD AUTO): the sources of the input image are simulated
+# =============================================================
+# The sources removed from the input image (to build the source-free image) are injected
+# again, one by one, with their own flux and size (sources fainter than SIM_REF_DEPTH are
+# represented statistically by the simulated noise), at the positions chosen with SRCS_POSITION.
+
+# Sources of the simulation (only if ADD_SIM_SOURCES is True):
+# Realistic   -> the sources are reproduced as with Fitted (below), then every source with 2 or more
+#                components is deformed at random (its components moved by a smooth random
+#                displacement and their fluxes varied, total flux kept; about 30% of its flux changes
+#                place) and flipped by 180 degrees with probability 1/2: similar to the original
+#                source, not identical. Sources touching the border of the valid area are neither
+#                deformed nor flipped.
+# Fitted      -> the sources are Gaussian models as with SimpleGauss (below), but the sources that the
+#                Gaussian models of the catalog do not describe (chi^2 test) are reproduced with
+#                multi-Gaussian models fitted to the input image: the same shape as the original
+#                (within the noise), with a new noise.
+# SimpleGauss -> ALL the sources simulated with Gaussian models: each source is a Gaussian model (or
+#                the sum of the Gaussian models of its catalog components) with the flux, size, axis
+#                ratio and orientation measured in the input image: complex extended sources are
+#                described only coarsely.
+# Original    -> ALL the sources removed from the input image ("sources only" component) are copied
+#                into the simulation, with their radial/elliptical patterns and noise halos;
+#                everything else (noise, backgrounds, HF patterns, artefacts) is simulated. Inside the
+#                sources the pixels are the original ones (with their own original noise); within
+#                1 FWHM around them original and simulation are blended (same noise level). The
+#                positions are chosen with SRCS_POSITION: with Random the copies are moved (integer
+#                pixel shift); a source touching the border of the valid area, or too large to lie
+#                entirely inside it, stays at its original position.
+# With SRCS_SIM_METHOD USER the sources are always Gaussian models (as SimpleGauss), except with
+# Original, which forces SRCS_SIM_METHOD AUTO (warning).
+# (Realistic, Fitted, SimpleGauss or Original; Realistic if missing. Old names: Simulate -> SimpleGauss,
+# Mixed -> Fitted)
+SRCS_TYPE Realistic
+
+# Positions of the injected sources (with SRCS_SIM_METHOD USER they are always random):
+# Random       -> random positions within the science area (components of the same
+#                 extended source are moved together)
+# Original     -> all the sources at their original positions
+# Original_REP -> only the sources with radial/elliptical patterns (and the other
+#                 components of the same extended source) at their original positions,
+#                 the others at random positions. Useful for pointed observations (e.g.
+#                 calibrators at the centre of the field): placed at random, a bright source
+#                 near the border loses part of its patterns outside the image.
+# (Random, Original or Original_REP; Random if missing. Old name: SIM_SRCS_POSITION, still accepted)
+SRCS_POSITION Random
+
+# Only sources with significance >= SIM_REF_DEPTH (sigma) are injected.
+SIM_REF_DEPTH 3.0
+
+# Sources cut by the border of the science area (Random positions only):
+# True  -> the sources that in the input image are cut by the border (part of them outside the
+#          image or outside the science area) are cut by the border in the simulation too: same
+#          number, at random positions along the border, with cut depths drawn from those of all
+#          the cut sources of the input image (not their own). All the other sources are placed
+#          entirely inside, far enough from the border that their profile is below 1% of the
+#          noise there (a bright source entirely inside the input image is never cut).
+# False -> all the sources entirely inside the science area
+# (True or False; True if missing)
+SIM_SRCS_BORDER_CUT     True
+
+# =============================================================
+# USER MODE (SRCS_SIM_METHOD USER): fixed analytic input parameters
 # =============================================================
 
 # Number of simulated sources to add
@@ -108,40 +202,28 @@ SIM_SRCS_BETA 0.5
 # Sigma in the lognormal scatter. Controls the spread around that trend at fixed flux.
 #  Small sigma (~0.1) --> tight relation (all bright sources have nearly the same size).
 #  Large sigma (~2.0) --> flux-size relation almost meaningles
-#  In log10 terms: 0.3/ln⁡(10)≈0.130.3/ln(10)≈0.13 dex scatter.
-#  In log10 terms: 1.0/ln⁡(10)≈0.431.0/ln(10)≈0.43 dex scatter.
+#  In log10 terms: sigma=0.3 -> 0.3/ln(10) = 0.13 dex scatter.
+#  In log10 terms: sigma=1.0 -> 1.0/ln(10) = 0.43 dex scatter.
 SIM_SRCS_SIGMA 0.6
 
 
 ##################################################
 # INPUT IMAGE PARAMETERS
 ##################################################
-# Read image parameters:
-# - from the image's header (header). In this case keyword names must be specified
+# Read image parameters (pixel scale and beam):
 # - from parameters provided by the user below (user)
-IMG_PARAMS   	    user #header
+# - from the image's header (header). In this case keyword names must be specified
+# - from the image itself (image): the beam (FWHM major/minor axis, position angle) is measured
+#   on the image, in pixels, by Gaussian fits of its compact sources (if there is none: from the
+#   autocorrelation of the noise, approximate, a warning is printed). The pixel scale is read
+#   from the header if present (keywords below or WCS), and used only to label sizes/scales in
+#   arcsec and to write RA/Dec in the catalogs; without it, everything is in pixels.
+IMG_PARAMS   	    user #header #image
 
 #---------------------------------------------------------------
-# Get parameters from Header (specify the names of the appropriate keywords below)
-#---------------------------------------------------------------
-# Pixel scale along x [deg/pixel] - header's keyword to be read
-CDELT1_KEY    	    CDELT1
-
-# Pixel scale along y [deg/pixel] - header's keyword to be read
-CDELT2_KEY    	    CDELT2
-
-# Beam FWHM along major axis [deg] - header's keyword to be read
-BMAJ_KEY    	    BMAJ
-
-# Beam FWHM along minor axis [deg] - header's keyword to be read
-BMIN_KEY    	    BMIN
-
-# Beam position angle [deg] - header's keyword to be read
-BPA_KEY		    BPA
-#---------------------------------------------------------------
-
-#---------------------------------------------------------------
-# Provide the following parameters if IMG_PARAMS is set to "header"
+# Provide the following parameters if IMG_PARAMS is set to "user"
+# If USER_CDELT1 and USER_CDELT2 are set to 0 (pixel scale unknown), USER_BMAJ and USER_BMIN
+# must be given in PIXELS; sizes and scales are then labelled in pixels and no RA/Dec is written.
 #---------------------------------------------------------------
 # Pixel scale along x [deg/pixel]
 USER_CDELT1	      	  0.000680556 # 0.000277778
@@ -160,6 +242,32 @@ USER_BPA    		    0
 #---------------------------------------------------------------
 
 #---------------------------------------------------------------
+# Get parameters from Header (specify the names of the appropriate keywords below)
+# The keywords below are tried first. If they are not found, the program tries:
+# - pixel scale: the celestial WCS of the header (CDELT, CD or PC matrix), then the common
+#   keywords PIXSCALE, SECPIX, PIXSCAL1/PIXSCAL2 [arcsec/pixel];
+# - beam: BMAJ/BMIN/BPA, CLEANBMJ/CLEANBMN/CLEANBPA [deg], then the AIPS HISTORY record
+#   "CLEAN BMAJ= ... BMIN= ... BPA= ..." (BPA missing -> 0).
+# The log reports where each value was taken from. If the beam is still missing, the program
+# stops: use IMG_PARAMS image (beam measured on the image) or user.
+#---------------------------------------------------------------
+# Pixel scale along x [deg/pixel] - header's keyword to be read
+CDELT1_KEY    	    CDELT1
+
+# Pixel scale along y [deg/pixel] - header's keyword to be read
+CDELT2_KEY    	    CDELT2
+
+# Beam FWHM along major axis [deg] - header's keyword to be read
+BMAJ_KEY    	    BMAJ
+
+# Beam FWHM along minor axis [deg] - header's keyword to be read
+BMIN_KEY    	    BMIN
+
+# Beam position angle [deg] - header's keyword to be read
+BPA_KEY		    BPA
+#---------------------------------------------------------------
+
+#---------------------------------------------------------------
 # Other parameters
 #---------------------------------------------------------------
 # Minimum Value to be considered in the image (set an appropriate value or leave to None)
@@ -167,7 +275,9 @@ MIN_VAL	  	None #-10
 
 # Maximum Value to be considered in the image (set an appropriate value or leave to None)
 # Example: set it to the saturation value or to the minimum weird border value.
-# IMPORTANT NOTE: in this case saturated sources will be considered as corrupted regions (not to be considered) during the process
+# NOTE: the pixels above MAX_VAL are masked as problematic, EXCEPT the cores of real sources
+# (regions with a beam-like profile, farther than 1 beam from NaN/repeated/below-MIN_VAL pixels
+# and from the border of the science area), which are kept.
 MAX_VAL	  	None #40
 #---------------------------------------------------------------
 
@@ -193,17 +303,38 @@ PIX_Y_MAX	5500
 ##################################################
 
 # Isolate and remove the radial patterns component from 
-# the original image. They are added back into the simulated image
+# the original image (rays around the bright sources). A pattern kernel
+# per unit flux is measured and applied to the simulated sources (the
+# patterns of a simulated source are proportional to its flux and follow
+# its position) in the FINAL simulated image (see REP_TYPE).
+# Only significant patterns are isolated (if none, nothing is done).
 # The parameter "IMG_RAD" must be set to True in order to save
 # the image of the radial patterns into a file.
-RAD_PATT_ISOLATE        False
+RAD_PATT_ISOLATE        True
 
 # Isolate and remove the elliptical (PSF_shaped) patterns 
-# component from the original image. They are added back
-# into the simulated image. The parameter "IMG_ELL" must
-# be set to True in order to save the image of the elliptical
-# patterns into a file.
-ELL_PATT_ISOLATE        False
+# component from the original image (ellipses with the beam shape
+# around the bright sources). As for the radial patterns, a kernel per
+# unit flux is measured and applied to the simulated sources in the
+# FINAL simulated image (see REP_TYPE).
+# Only significant patterns are isolated (if none, nothing is done).
+# The parameter "IMG_ELL" must be set to True in order to save
+# the image of the elliptical patterns into a file.
+ELL_PATT_ISOLATE        True
+
+# Radial/elliptical patterns of the simulated sources. Each simulated
+# source receives the patterns of its own original source (AUTO), moved
+# with it; the other bright simulated sources (USER, real sky) receive
+# the patterns of the original source nearest in flux, scaled by the flux.
+# Simulate -> simulated version of the patterns measured around the bright
+#             sources of the original image (same shape of the strips,
+#             same power spectrum along the radius (elliptical patterns) or
+#             along the angle (radial patterns), same amplitude envelope,
+#             new realization)
+# Original -> the patterns measured around the bright sources of the
+#             original image (extended with a model where not measured)
+# (Simulate or Original; Simulate if missing)
+REP_TYPE                Simulate
 
 # Scale length over which the radial and/or elliptical 
 # patterns are computed. Measured in units of image (maximum) FWHM
@@ -213,15 +344,19 @@ REP_STRIP_LENGTH  6.0
 # Patterns detection threshold: patterns are considered only
 # where the pixel values are larger than REP_THRESH times the 
 # dispersion computed over a square, with similar area, 
-# centered in the same position. Default ~ 1.0
+# centered in the same position. Additional hard threshold: the
+# patterns are already weighted by their significance (local SNR
+# of the strip averages). Default 0 (no hard threshold)
 REP_THRESH  0
 
 ##################################################
-# Simulated pixel-scale noise convolved with: 
-# "A" or "PSF" --> PSF
-# "B" or "LOCAL_ACF" --> local noise auto-correlation function
-# "C" or "ACF" --> Global noise auto-correlation function, or
-# "D" or "PSF_&_LOCAL_ACF" --> PSF & local noise auto-correlation function
+# Simulated pixel-scale noise generated with:
+# "B" or "LOCAL_ACF"       --> the local noise auto-correlation function (ACF),
+#                              measured in blocks of the flattened noise image
+# "A" or "PSF"             --> the PSF as auto-correlation function
+# "D" or "PSF_&_LOCAL_ACF" --> both (sum of the two)
+# In all cases the power spectrum and the pixel distribution of the simulated
+# noise are then matched to those of the flattened noise image.
 ##################################################
 NOISE_CONV LOCAL_ACF
 ##################################################
@@ -230,11 +365,23 @@ NOISE_CONV LOCAL_ACF
 # Background - original or simulate
 ################################################
 
-# Background Large scale (Original or Simulate)
+# Background Large scale (Simulate or Original)
 BCK1_TYPE Simulate
 
-# Background small scale (Original or Simulate)
+# Background small scale (Simulate or Original)
 BCK2_TYPE Simulate
+
+################################################
+# High frequency patterns - original or simulate
+################################################
+# High-frequency (HF) patterns (scales < HFN_SCALE x FWHM: stripes, fringes, sub-beam texture)
+# Simulate -> simulated version of the HF patterns isolated from the original image: same power
+#             spectrum (frequencies and orientations of stripes/fringes), same local amplitude
+#             (where they are strong or weak), same distribution of the pixel values, new
+#             realization (random Fourier phases)
+# Original -> the HF patterns isolated from the original image, copied in the final image
+# (Simulate or Original; Simulate if missing)
+HFN_TYPE Simulate
 
 ################################################
 # INTERNAL PARAMETERS
@@ -279,12 +426,14 @@ ALL_IMG_PREFIX     test_
 # Save simulated image (Noise only) to a file
 IMG_SIM		True
 
-# Save simulated image (noise + Real sky) to a file
-# Computed only if REAL_SKY_IMAGE is set to an existing Real sky image
+# Save simulated image (noise + Real sky) to a file (sim_1_imagename.fits)
+# Computed only if REAL_SKY_IMAGE is set to an existing Real sky image (and IMG_SIM is True)
 IMG_SIM1        True
 
-# Save simulated image (noise + Real sky + Simulated sources) to a file
-# Computed only if REAL_SKY_IMAGE is set to an existing Real sky image
+# Save the final simulated image with the simulated sources (noise + simulated sources, + real sky
+# if REAL_SKY_IMAGE is given; sim_2_imagename.fits), with the maps of the injected sources
+# (sim_srcs_only_imagename.fits) and of their radial/elliptical patterns (sim_REP_imagename.fits)
+# Computed only if ADD_SIM_SOURCES is True
 IMG_SIM2        True
 #-----------------------------------------------
 
@@ -311,7 +460,8 @@ IMG_BCK2	True
 # (HFN_imagename.fits)
 IMG_HFN		True
 
-# Original image after all noise patterns are subtracted
+# Noise of the original image (sources, backgrounds, HF and radial/elliptical patterns subtracted)
+# divided by the local RMS map (rms1): spatially "flat" noise, reference of the noise simulation
 # (Flat_noise_imagename.fits)
 IMG_FLAT_NOISE	True
 
@@ -332,18 +482,17 @@ IMG_SRCS1	True
 IMG_SRCS2	True
 
 # sources identified in the original image (step 3 - extended components / bck residuals)
-(srcs_only3_imagename.fits)'
 # (srcs_only3_imagename.fits)
 IMG_SRCS3	True
 
 # sources identified in the original image (all the sources identified (compact/extended/bck residuals)
-(srcs_only_imagename.fits)
+# (srcs_only_imagename.fits)
 IMG_SRCS_ALL	True
 
 # sources identified in the original image using the threshold SIM_REF_DEPTH.
 # These sources are used as a reference to simulate a similar set of sources
 # in the simulated image, if ADD_SIM_SOURCES True and SRCS_SIM_METHOD AUTO.
-(srcs_only_deep_imagename.fits)
+# (srcs_only_deep_imagename.fits)
 IMG_SRCS_4SIM	True
 
 # Elliptical (PSF-like patterns) isolated from the original image
@@ -352,7 +501,7 @@ IMG_SRCS_4SIM	True
 #       elliptical patterns found in the original image. In order
 #       to actually isolate them and add them to the simulated
 #       image, ELL_PATT_ISOLATE must be set to True
-IMG_ELL		False
+IMG_ELL		True
 
 # Radial patterns isolated from the original image
 # (Radial_Patterns_imagename.fits)
@@ -360,7 +509,7 @@ IMG_ELL		False
 #       radial patterns found in the original image. In order
 #       to actually isolate them and add them to the simulated
 #       image, RAD_PATT_ISOLATE must be set to True
-IMG_RAD		False
+IMG_RAD		True
 
 #-----------------------------------------------
 # SIMULATED COMPONENTS AND PATTERNS
@@ -373,3 +522,13 @@ IMG_SIM_BCK1	True
 # Simulated image background - small scale
 # (sim_bck2_imagename.fits). Computed only if BCK2_TYPE is set to "Simulate"
 IMG_SIM_BCK2	True
+
+# Simulated radial patterns (patterns of the simulated sources and of the bright structures
+# of the real sky; sim_Radial_Patterns_imagename.fits). Written only if RAD_PATT_ISOLATE is True
+# and radial patterns are detected in the original image. (Their sum with the elliptical
+# patterns is always written: sim_REP_imagename.fits)
+IMG_SIM_RAD	True
+
+# Simulated elliptical patterns (sim_Elliptical_Patterns_imagename.fits). Written only if
+# ELL_PATT_ISOLATE is True and elliptical patterns are detected in the original image.
+IMG_SIM_ELL	True
